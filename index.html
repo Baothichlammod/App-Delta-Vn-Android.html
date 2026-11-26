@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#05060a" />
+  <title>Delta</title>
+
+  <!-- FIX: áp theme ngay trong <head> để tránh chớp sai màu (FOUC) khi người dùng đã chọn Light -->
+  <script>
+    (function () {
+      var t = 'dark';
+      try { t = localStorage.getItem('appTheme') || 'dark'; } catch (e) {}
+      document.documentElement.setAttribute('data-theme', t);
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'dark' ? '#05060a' : '#f3f4f6');
+    })();
+  </script>
+
+  <style>
+    /* ====== BIẾN CSS CHO THEME (DARK / LIGHT) ====== */
+    :root {
+      --purple: #8b5cf6;
+      --pink: #ec4899;
+
+      /* Mặc định: Dark Mode */
+      --bg: #05060a;
+      --card-bg: linear-gradient(180deg, #0f142c, #090c1b);
+      --card-border: rgba(139, 92, 246, .25);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --appbar-bg: rgba(12, 16, 32, .85);
+      --card-shadow: 0 0 30px rgba(139, 92, 246, .15);
+      --glow-purple: 0 0 25px rgba(139, 92, 246, .6);
+      --glow-pink: 0 0 35px rgba(236, 72, 153, .4);
+      --input-bg: linear-gradient(180deg, #11183a, #0b0f22);
+      --heading-glow: #c4b5fd;
+      --note-text: #fca5a5;
+    }
+
+    [data-theme="light"] {
+      --bg: #f3f4f6;
+      --card-bg: #ffffff;
+      --card-border: #d1d5db;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --appbar-bg: rgba(255, 255, 255, .85);
+      --card-shadow: 0 10px 25px rgba(0, 0, 0, .06);
+      --glow-purple: 0 0 0 rgba(0, 0, 0, 0);
+      --glow-pink: 0 0 0 rgba(0, 0, 0, 0);
+      --input-bg: #f9fafb;
+      --heading-glow: #7c3aed;
+      --note-text: #ef4444;
+    }
+
+    * { box-sizing: border-box }
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: -apple-system, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(1200px 600px at 20% -10%, rgba(139, 92, 246, .12), transparent 40%),
+        radial-gradient(800px 400px at 90% 10%, rgba(34, 211, 238, .08), transparent 40%);
+      color: var(--text);
+      transition: background-color .3s ease, color .3s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    a { color: inherit; text-decoration: none }
+    html { scroll-behavior: smooth }
+
+    /* ====== APPBAR ====== */
+    .appbar {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--appbar-bg);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--card-border);
+      padding-top: env(safe-area-inset-top);
+      transition: background-color .3s ease, border-color .3s ease;
+    }
+    .appbar-inner {
+      max-width: 980px; margin: 0 auto;
+      padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .appbar-left { display: flex; align-items: center; gap: 12px; }
+    .appstore-icon-wrap {
+      width: 28px; height: 28px; border-radius: 7px;
+      overflow: hidden; background: #000; flex: 0 0 auto;
+      box-shadow: 0 0 8px rgba(139, 92, 246, .4);
+    }
+    .appstore-icon { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .appbar-title { font-weight: 800; font-size: 18px }
+
+    .theme-toggle {
+      background: transparent; border: none; cursor: pointer;
+      color: var(--text); padding: 6px; display: flex; align-items: center; justify-content: center;
+      border-radius: 50%; transition: background .2s;
+    }
+    .theme-toggle:hover { background: rgba(139, 92, 246, .15); }
+    .theme-toggle svg { width: 22px; height: 22px; }
+    .sun-icon { display: none; }
+    .moon-icon { display: block; }
+    [data-theme="light"] .sun-icon { display: block; }
+    [data-theme="light"] .moon-icon { display: none; }
+
+    /* ====== LAYOUT ====== */
+    .container {
+      max-width: 980px; margin: 0 auto;
+      padding: 16px 16px calc(90px + env(safe-area-inset-bottom));
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 22px; padding: 16px;
+      border: 1px solid var(--card-border);
+      box-shadow: var(--card-shadow);
+      margin-bottom: 18px;
+      transition: background .3s, border-color .3s, box-shadow .3s;
+    }
+
+    /* ====== HERO ====== */
+    .hero { padding: 18px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; }
+    .app-icon-wrap {
+      width: 96px; height: 96px; border-radius: 24px;
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      padding: 3px; flex: 0 0 auto;
+    }
+    .app-icon { width: 100%; height: 100%; border-radius: 20px; object-fit: cover; background: #000; display: block; }
+    .hero-info { flex: 1; min-width: 0 }
+    .app-name { font-size: 26px; font-weight: 900; margin: 0 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badges { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .badge { padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 14px; }
+    .badge.orange { background: #ffd7b5; color: #9a4b00; }
+    .badge.gray { background: #9ca3af; color: #111827; }
+    .version-row { display: flex; align-items: center; gap: 10px; color: var(--heading-glow); font-weight: 800; }
+    .dot {
+      width: 12px; height: 12px; border-radius: 50%; background: #22c55e;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .55) }
+      70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0) }
+    }
+
+    /* ====== NÚT CHÍNH ====== */
+    .hero-action { margin-top: 16px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 15px 28px; width: 100%;
+      border-radius: 999px; font-weight: 900; font-size: 18px;
+      cursor: pointer; border: none;
+      position: relative; overflow: hidden;
+      transition: transform .15s ease, filter .2s ease;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      box-shadow: var(--glow-purple), var(--glow-pink);
+      color: #fff;
+    }
+    /* Hiệu ứng ánh sáng quét qua nút */
+    .btn.primary::after {
+      content: ""; position: absolute; top: 0; left: -70%;
+      width: 45%; height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent);
+      transform: skewX(-20deg);
+      animation: shine 3s infinite;
+    }
+    @keyframes shine {
+      0% { left: -70% }
+      55%, 100% { left: 140% }
+    }
+
+    /* Icon + trạng thái ĐANG TẢI trên nút chính */
+    .btn .btn-icon { display: inline-flex; margin-right: 9px; }
+    .btn .btn-icon svg { width: 20px; height: 20px; }
+    .btn.loading { pointer-events: none; filter: saturate(.8); opacity: .92; }
+    .btn.loading::after { content: none; }
+    @keyframes spin { to { transform: rotate(360deg) } }
+    .spin { animation: spin .8s linear infinite; }
+
+    /* ====== FREE KEY ====== */
+    .freekey-box {
+      background: var(--input-bg);
+      border: 1px solid rgba(34, 197, 94, .35);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      text-align: center;
+    }
+    .freekey-title {
+      font-weight: 900; font-size: 16px; margin-bottom: 6px; color: #22c55e;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .freekey-title svg { width: 18px; height: 18px; }
+    .freekey-box p { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.6 }
+    .freekey-btn {
+      display: block; width: 100%; padding: 12px; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff; font-weight: 900; font-size: 15px; cursor: pointer;
+      box-shadow: 0 0 20px rgba(34, 197, 94, .35);
+      transition: transform .15s ease;
+    }
+    .freekey-btn:active { transform: scale(.97); }
+
+    /* ====== NOTE ====== */
+    .note-box {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-top: 12px;
+    }
+    .note-box p { margin: 0 0 8px; color: var(--muted); font-size: 14px; line-height: 1.6 }
+    .note-box p:last-child { margin-bottom: 0 }
+    .note-box b { color: var(--note-text) }
+
+    /* ====== BẢNG GIÁ ====== */
+    .premium-title { font-size: 18px; font-weight: 900; color: var(--heading-glow); text-shadow: var(--glow-purple); margin: 18px 0 12px }
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+    .price-card {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px 14px;
+      text-align: center;
+      display: flex; flex-direction: column; gap: 8px;
+      position: relative;
+      transition: transform .15s ease, box-shadow .2s ease;
+    }
+    .price-card:hover { transform: translateY(-2px); }
+    .price-card.best { border-color: var(--pink); box-shadow: 0 0 20px rgba(236, 72, 153, .25) }
+    .price-card .tag {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      color: #fff; font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .price-card h3 { margin: 6px 0 0; font-size: 15px; color: var(--text); font-weight: 800 }
+    .price-card .price { font-size: 22px; font-weight: 900; color: var(--heading-glow) }
+    .price-card .price span { font-size: 12px; color: var(--muted); font-weight: 600 }
+    .price-card .buy-btn {
+      margin-top: 4px; padding: 10px; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, #8b5cf6, #ec4899);
+      color: #fff; font-weight: 900; font-size: 14px; cursor: pointer;
+      display: block; text-align: center;
+      transition: transform .15s ease;
+    }
+    .price-card .buy-btn:active { transform: scale(.96); }
+
+    /* ====== XEM TRƯỚC ====== */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 2px 2px 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--heading-glow);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-head h2 svg {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 auto;
+    }
+
+    .section-head .sub {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .screenshot-list {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding: 6px 2px 14px;
+      list-style: none;
+      margin: 0;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      align-items: center;
+    }
+
+    .screenshot-list li {
+      flex: 0 0 auto;
+      width: auto;
+      max-width: 90%;
+      scroll-snap-align: center;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .preview-media {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 520px;
+      object-fit: contain;
+      border-radius: 14px;
+      box-shadow: var(--card-shadow);
+      background: #000;
+    }
+
+    @media (max-width: 560px) {
+      .screenshot-list li {
+        max-width: 88%;
+      }
+
+      .preview-media {
+        max-width: 100%;
+        max-height: 65vh;
+      }
+    }
+
+    /* ====== HƯỚNG DẪN CÀI ĐẶT ====== */
+    .note-box a { color: var(--heading-glow); font-weight: 800; text-decoration: underline; }
+    .trust-guide { scroll-margin-top: 70px; }
+    .trust-intro { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .trust-intro b { color: var(--note-text); }
+    .trust-steps {
+      list-style: none; counter-reset: step;
+      margin: 0; padding: 0;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .trust-steps li {
+      counter-increment: step; position: relative;
+      padding: 12px 14px 12px 54px;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      color: var(--muted); font-size: 14px; line-height: 1.6;
+    }
+    .trust-steps li b { color: var(--text); }
+    .trust-steps li::before {
+      content: counter(step);
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--purple), var(--pink));
+      color: #fff; font-weight: 900; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .li-check { width: 16px; height: 16px; vertical-align: -3px; color: #22c55e; }
+
+    /* ====== FOOTER ====== */
+    .footer { padding: 20px 0; text-align: center; color: var(--muted); font-weight: 600 }
+    .footer a { color: #f472b6; font-weight: 900 }
+
+    /* Màn hình rất nhỏ */
+    @media (max-width: 420px) {
+      .app-icon-wrap { width: 84px; height: 84px; }
+      .app-name { font-size: 22px; }
+    }
+
+    /* Tôn trọng cài đặt giảm chuyển động */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      html { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="appbar-inner">
+    <div class="appbar-left">
+      <div class="appstore-icon-wrap">
+        <img class="appstore-icon" src="https://github.com/baothichlamcode/Image/raw/refs/heads/main/IMG_9852.png" alt="Google Play">
+      </div>
+      <span class="appbar-title">Google Play</span>
+    </div>
+
+    <button class="theme-toggle" id="themeToggle" aria-label="Chuyển chế độ Sáng / Tối">
+      <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="5"></circle>
+        <line x1="12" y1="1" x2="12" y2="3"></line>
+        <line x1="12" y1="21" x2="12" y2="23"></line>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+        <line x1="1" y1="12" x2="3" y2="12"></line>
+        <line x1="21" y1="12" x2="23" y2="12"></line>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+      </svg>
+      <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+
+<main class="container">
+
+  <!-- THÔNG TIN ỨNG DỤNG -->
+  <div class="card hero">
+    <div class="hero-top">
+      <div class="app-icon-wrap">
+        <img class="app-icon"
+          src="https://cdn.aptoide.com/imgs/e/b/2/eb203036af2bf931259d9c2ae254b2cd_icon.png"
+          alt="Delta">
+      </div>
+
+      <div class="hero-info">
+        <h1 class="app-name">Delta</h1>
+
+        <div class="badges">
+          <span class="badge orange">Baothichlamcode</span>
+          <span class="badge gray">142.8MB</span>
+        </div>
+
+        <div class="version-row">
+          <span class="dot"></span>
+          <span>PHIÊN BẢN 2.747</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-action">
+      <button class="btn primary" id="mainInstallBtn">
+        <span class="btn-icon" id="installBtnIcon">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </span>
+        <span id="installBtnText">DOWNLOAD APK</span>
+      </button>
+
+
+      <!-- GHI CHÚ -->
+      <div class="note-box">
+        <p><b>-Nhớ xoá bản cũ nếu có</b></p>
+        <p>-Tải File Apk về và cài</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HƯỚNG DẪN CÀI ĐẶT -->
+  <div class="card trust-guide" id="trustGuide">
+
+    <div class="section-head">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+        </svg>
+        Hướng Dẫn Cài Đặt Ứng Dụng
+      </h2>
+      <div class="sub">Sau khi tải</div>
+    </div>
+
+    <p class="trust-intro">
+      Nếu chưa cài được thì làm theo các bước sau:
+    </p>
+
+    <ol class="trust-steps">
+      <li><b>Chờ file APK tải xong</b></li>
+
+      <li>Vào <b>Cài đặt</b> &gt; <b>Ứng dụng</b> &gt; chọn trình duyệt hoặc trình quản lý tệp &gt; bật <b>Cho phép cài đặt ứng dụng không xác định</b> (hoặc <b>Cho phép từ nguồn này</b>)</li>
+
+      <li>Ấn Vào <b>File APK</b> &gt; <b>Cài đặt</b></li>
+
+      <li>
+        Quay lại màn hình chính, mở <b>App</b> và nhập key là xong
+        <svg class="li-check" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.27"></polyline>
+        </svg>
+      </li>
+    </ol>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <p>© 2026 <a href="https://baothichlamcode.github.io/main/" rel="noopener">Baothichlamcode</a>. All rights reserved.</p>
+  </footer>
+</main>
+
+<script>
+  (function () {
+    'use strict';
+
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted) window.location.reload();
+    });
+
+    var AUTO_RELOAD_SECONDS = 0;
+    if (AUTO_RELOAD_SECONDS > 0) {
+      setInterval(function () {
+        var vid = document.querySelector('video');
+        var videoPlaying = vid && !vid.paused && !vid.ended;
+        if (!videoPlaying) window.location.reload();
+      }, AUTO_RELOAD_SECONDS * 1000);
+    }
+
+    var mem = {};
+    var store = {
+      get: function (k) { try { return localStorage.getItem(k); } catch (e) { return mem[k] || null; } },
+      set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { mem[k] = v; } }
+    };
+
+    /* ====== DARK / LIGHT MODE ====== */
+    var html = document.documentElement;
+    var themeToggle = document.getElementById('themeToggle');
+    var metaTheme = document.querySelector('meta[name="theme-color"]');
+
+    function applyTheme(t) {
+      html.setAttribute('data-theme', t);
+      if (metaTheme) metaTheme.setAttribute('content', t === 'dark' ? '#05060a' : '#f3f4f6');
+      store.set('appTheme', t);
+    }
+
+    themeToggle.addEventListener('click', function () {
+      applyTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    /* ====== LINK TẢI APK ====== */
+    var APK_LINK = "https://dl.ipas.cc/apks/eqgh0v.apk";
+
+    /* ====== HIỆU ỨNG XOAY TRÊN NÚT CHÍNH & TẢI APK ====== */
+    var mainInstallBtn = document.getElementById('mainInstallBtn');
+    var installBtnIcon = document.getElementById('installBtnIcon');
+    var installBtnText = document.getElementById('installBtnText');
+    var ICON_DEFAULT = installBtnIcon.innerHTML;
+    var ICON_SPINNER = '<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>';
+    var downloading = false;
+
+    function startDownloadEffect() {
+      if (downloading) return;
+      downloading = true;
+      mainInstallBtn.classList.add('loading');
+      installBtnIcon.innerHTML = ICON_SPINNER;
+      installBtnText.textContent = 'ĐANG TẢI APK...';
+      setTimeout(function () {
+        mainInstallBtn.classList.remove('loading');
+        installBtnIcon.innerHTML = ICON_DEFAULT;
+        installBtnText.textContent = 'DOWNLOAD APK';
+        downloading = false;
+      }, 3000);
+    }
+
+    mainInstallBtn.addEventListener('click', function () {
+      if (downloading) return;
+      window.open(APK_LINK, '_blank', 'noopener');
+      startDownloadEffect();
+    });
+  })();
+</script>
+
+</body>
+</html>
